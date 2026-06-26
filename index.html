@@ -1,0 +1,616 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1.0, user-scalable=no" />
+<title>ParkShame</title>
+<meta name="theme-color" content="#0C0D10" />
+<link rel="manifest" href="manifest.json" />
+<link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png" />
+<link rel="apple-touch-icon" href="apple-touch-icon.png" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="ParkShame" />
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800;900&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" />
+<style>
+  :root{
+    --bg:#0B0C10;--fog:#121419;--card:#181B22;--card2:#1F232C;--line:rgba(255,255,255,.10);
+    --ink:#F3F4F6;--muted:#878E9C;--muted2:#5A6373;
+    --sign:#3B82F6;--signd:#2563EB;--roast:#FF5A4D;--praise:#34D399;--ticket:#FFD23F;
+    --disp:'Archivo',system-ui,sans-serif;--body:'Inter',system-ui,sans-serif;--mono:'JetBrains Mono',monospace;
+    --safe-b:env(safe-area-inset-bottom,0px);--safe-t:env(safe-area-inset-top,0px);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html{height:100%} body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);display:flex;flex-direction:column;min-height:100%}
+  button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit}
+  input,textarea{font-family:inherit}
+  .glow{position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.55;transition:background .6s ease}
+  .s-idle .glow{background:radial-gradient(125% 55% at 50% 0%,rgba(59,130,246,.20),transparent 62%)}
+  .s-roast .glow{background:radial-gradient(125% 55% at 50% 0%,rgba(255,90,77,.24),transparent 62%)}
+  .s-praise .glow{background:radial-gradient(125% 55% at 50% 0%,rgba(52,211,153,.24),transparent 62%)}
+  .app{flex:1;max-width:460px;width:100%;margin:0 auto;position:relative;z-index:1;padding:calc(18px + var(--safe-t)) 18px calc(116px + var(--safe-b));min-height:100%}
+  .hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;gap:10px}
+  .logo{display:flex;align-items:center;gap:10px}
+  .logo .mk{width:32px;height:32px;border-radius:9px;background:var(--ticket);color:#1a1500;font-family:var(--disp);font-weight:900;display:grid;place-items:center;transform:rotate(-7deg);font-size:18px}
+  .logo b{font-family:var(--disp);font-weight:800;letter-spacing:-.5px;font-size:18px}
+  .carchip{display:flex;align-items:center;gap:7px;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:6px 12px;font-size:13px;font-weight:600;max-width:160px}
+  .carchip .em{font-size:15px} .carchip .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .carchip .ca{color:var(--muted)}
+  .view{animation:fade .35s ease}
+  @keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  .hidden{display:none!important}
+  .center{display:flex;flex-direction:column;align-items:center;text-align:center;gap:16px;padding:14px 0 4px}
+  .kick{font-family:var(--mono);font-size:11px;letter-spacing:2px;text-transform:uppercase;color:var(--muted)}
+  .line{font-family:var(--disp);font-weight:800;font-size:clamp(24px,7.2vw,34px);line-height:1.06;letter-spacing:-.5px;max-width:19ch}
+  .s-roast .line{color:#ffd9d4} .s-praise .line{color:#c7f7e2}
+  .bigbtn{position:relative;width:200px;height:200px;border-radius:50%;font-family:var(--disp);font-weight:900;font-size:20px;letter-spacing:-.3px;color:#06122b;background:linear-gradient(160deg,var(--sign),var(--signd));box-shadow:0 20px 48px -14px rgba(59,130,246,.6),inset 0 -6px 0 rgba(0,0,0,.18);transition:transform .1s ease;display:grid;place-items:center;padding:18px}
+  .bigbtn:active{transform:scale(.96)}
+  .bigbtn small{display:block;font-family:var(--body);font-weight:600;font-size:12px;opacity:.72;margin-top:6px}
+  .bigbtn.get{background:linear-gradient(160deg,var(--praise),#10b981);color:#053018}
+  .ring{position:absolute;inset:-6px;border-radius:50%;border:2px solid var(--sign);opacity:.4;animation:rng 2.2s ease-out infinite}
+  .get .ring{border-color:var(--praise)}
+  @keyframes rng{0%{transform:scale(1);opacity:.4}100%{transform:scale(1.26);opacity:0}}
+  #map{width:100%;height:190px;border-radius:18px;border:1px solid var(--line);overflow:hidden;background:#0e131c}
+  .leaflet-container{background:#0e131c}
+  .map-wrap{width:100%} .map-empty{width:100%;height:110px;border-radius:18px;border:1px dashed var(--line);display:grid;place-items:center;color:var(--muted);font-size:13px;text-align:center;padding:0 20px}
+  .timer{font-family:var(--mono);font-size:13px;color:var(--ticket);display:inline-flex;gap:7px;align-items:center}
+  .meta-row{display:flex;gap:8px;width:100%;flex-wrap:wrap;justify-content:center}
+  .tagchip{font-size:12px;color:var(--muted);background:var(--card);border:1px solid var(--line);border-radius:20px;padding:6px 11px}
+  .actions{display:flex;flex-direction:column;gap:9px;width:100%;margin-top:4px}
+  .row2{display:flex;gap:9px}
+  .btn{flex:1;background:var(--card);border:1px solid var(--line);border-radius:13px;padding:12px;font-weight:600;font-size:13.5px;display:inline-flex;gap:8px;align-items:center;justify-content:center;transition:border-color .15s,transform .08s}
+  .btn:active{transform:scale(.98)} .btn:hover{border-color:var(--muted2)}
+  .btn svg{width:17px;height:17px;opacity:.85}
+  .btn.primary{background:linear-gradient(160deg,var(--praise),#10b981);color:#053018;border:none}
+  .btn.warn{color:#ffb4ae}
+  .note-in{width:100%;background:var(--card);border:1px solid var(--line);border-radius:13px;padding:12px 14px;color:var(--ink);font-size:14px;resize:none}
+  .note-in::placeholder{color:var(--muted2)}
+  .thumb{width:100%;border-radius:14px;border:1px solid var(--line);margin-top:2px;max-height:170px;object-fit:cover}
+  .h1{font-family:var(--disp);font-weight:800;font-size:24px;letter-spacing:-.4px;margin:2px 0 14px}
+  .h2{font-family:var(--disp);font-weight:700;font-size:16px;margin:20px 0 10px;display:flex;align-items:center;gap:8px}
+  .ach-count{font-family:var(--mono);font-size:12px;color:var(--ticket);font-weight:500}
+  .achgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-bottom:4px}
+  .ach{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 8px;text-align:center;opacity:.4;filter:grayscale(1);transition:.2s}
+  .ach.got{opacity:1;filter:none;border-color:rgba(255,210,63,.35);background:linear-gradient(160deg,rgba(255,210,63,.10),transparent)}
+  .ach .ae{font-size:26px;line-height:1}
+  .ach .an{font-weight:700;font-size:12px;margin-top:6px}
+  .ach .ad{font-size:10px;color:var(--muted);margin-top:3px;line-height:1.25}
+  .stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:18px}
+  .stat{background:var(--card);border:1px solid var(--line);border-radius:15px;padding:14px}
+  .stat .v{font-family:var(--disp);font-weight:800;font-size:24px;line-height:1}
+  .stat .l{font-size:11.5px;color:var(--muted);margin-top:5px}
+  .stat.accent{background:linear-gradient(160deg,rgba(255,210,63,.14),rgba(255,210,63,.04));border-color:rgba(255,210,63,.3)}
+  .stat.accent .v{color:var(--ticket)}
+  .hitem{display:flex;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:15px;padding:12px;margin-bottom:9px;align-items:center}
+  .hitem .ph{width:48px;height:48px;border-radius:11px;object-fit:cover;flex-shrink:0;background:var(--card2)}
+  .hitem .ph.noimg{display:grid;place-items:center;color:var(--muted2);font-size:20px}
+  .hitem .c{flex:1;min-width:0} .hitem .d{font-weight:600;font-size:14px}
+  .hitem .s{font-size:12px;color:var(--muted);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .hitem .cb{font-size:11px;color:var(--ticket);margin-top:2px}
+  .hitem a{font-family:var(--disp);font-weight:700;font-size:12px;color:var(--sign);flex-shrink:0;text-decoration:none}
+  .empty{text-align:center;color:var(--muted);padding:50px 24px;font-size:14px;line-height:1.6}
+  .empty .em{font-size:34px;display:block;margin-bottom:10px}
+  .sect{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:6px 16px;margin-bottom:14px}
+  .srow{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 0;border-bottom:1px solid var(--line)}
+  .srow:last-child{border-bottom:none}
+  .srow .t{font-size:14px;font-weight:600} .srow .sub{font-size:12px;color:var(--muted);margin-top:2px}
+  .seg{display:flex;background:var(--bg);border:1px solid var(--line);border-radius:11px;padding:3px;gap:2px}
+  .seg button{font-size:12.5px;font-weight:600;padding:7px 11px;border-radius:8px;color:var(--muted)}
+  .seg button.on{background:var(--sign);color:#06122b}
+  .rate-in{width:74px;background:var(--bg);border:1px solid var(--line);border-radius:9px;padding:8px;color:var(--ink);text-align:right;font-size:14px}
+  .toggle{width:46px;height:27px;border-radius:20px;background:var(--card2);border:1px solid var(--line);position:relative;transition:background .2s}
+  .toggle.on{background:var(--praise)} .toggle i{position:absolute;top:2px;left:2px;width:21px;height:21px;border-radius:50%;background:#fff;transition:left .2s} .toggle.on i{left:21px}
+  /* garage */
+  .gcar{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:15px;padding:13px;margin-bottom:9px}
+  .gcar.on{border-color:var(--sign);background:linear-gradient(160deg,rgba(59,130,246,.12),transparent)}
+  .gcar .em{font-size:26px} .gcar .c{flex:1} .gcar .nm{font-weight:600;font-size:15px} .gcar .sub{font-size:12px;color:var(--muted)}
+  .gcar .pickbtn{font-family:var(--disp);font-weight:700;font-size:12px;color:var(--sign);border:1px solid var(--line);border-radius:9px;padding:8px 11px}
+  .gcar .pickbtn.active{background:var(--sign);color:#06122b;border:none}
+  .gcar .del{color:var(--muted2);font-size:18px;padding:4px}
+  .addcar{width:100%;border:1px dashed var(--line);border-radius:15px;padding:14px;color:var(--muted);font-weight:600;font-size:14px;margin-top:4px}
+  .emojipick{display:flex;gap:7px;flex-wrap:wrap;margin:10px 0}
+  .emojipick button{width:46px;height:46px;border-radius:12px;background:var(--bg);border:1px solid var(--line);font-size:22px}
+  .emojipick button.on{border-color:var(--sign);background:rgba(59,130,246,.15)}
+  .bodypick{display:flex;gap:8px;margin:6px 0}
+  .bodypick button{flex:1;height:48px;background:var(--bg);border:1px solid var(--line);border-radius:12px;display:flex;align-items:center;justify-content:center;padding:6px}
+  .bodypick button.on{border-color:var(--sign);background:rgba(59,130,246,.12)}
+  .colorpick{display:flex;gap:9px;flex-wrap:wrap;margin:12px 0 4px}
+  .colorpick button{width:32px;height:32px;border-radius:50%;border:2px solid transparent;box-shadow:0 0 0 1px var(--line)}
+  .colorpick button.on{border-color:#fff}
+  /* login */
+  .login{min-height:78vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:8px;padding:0 10px}
+  .login .big{font-family:var(--disp);font-weight:900;font-size:34px;letter-spacing:-.6px;margin-top:8px}
+  .login p{color:var(--muted);font-size:14px;line-height:1.5;max-width:30ch;margin:4px 0 20px}
+  .gbtn{display:inline-flex;align-items:center;gap:11px;background:#fff;color:#1f1f1f;font-weight:700;font-size:15px;border-radius:13px;padding:14px 22px}
+  .gbtn img{width:20px;height:20px}
+  .avatar{width:34px;height:34px;border-radius:50%;object-fit:cover;border:1px solid var(--line)}
+  .nav{position:fixed;bottom:0;left:0;right:0;z-index:20;background:rgba(15,17,22,.92);backdrop-filter:blur(14px);border-top:1px solid var(--line);padding:8px 0 calc(8px + var(--safe-b))}
+  .nav .inner{max-width:460px;margin:0 auto;display:flex}
+  .nav button{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;color:var(--muted2);font-size:10.5px;font-weight:600;padding:4px}
+  .nav button.on{color:var(--ink)} .nav svg{width:23px;height:23px} .nav button.on svg{color:var(--sign)}
+  .nav.hidden{display:none}
+  .ovl{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.6);display:none;align-items:flex-end}
+  .ovl.show{display:flex}
+  .sheet{width:100%;max-width:460px;margin:0 auto;background:var(--fog);border-radius:20px 20px 0 0;max-height:70vh;display:flex;flex-direction:column;border:1px solid var(--line)}
+  .sheet .top{display:flex;justify-content:space-between;align-items:center;padding:14px 18px;border-bottom:1px solid var(--line)}
+  .sheet .top b{font-family:var(--mono);font-size:13px;color:var(--muted)}
+  .sheet .body{overflow-y:auto;padding:10px 16px 20px;font-family:var(--mono);font-size:12px}
+  .ev{padding:7px 0;border-bottom:1px dashed rgba(255,255,255,.06);display:flex;gap:8px;align-items:baseline}
+  .ev .n{color:var(--praise);font-weight:500} .ev .n.k{color:var(--ticket)} .ev .p{color:var(--muted);flex:1;word-break:break-word} .ev .tm{color:#454d5c;font-size:10px}
+  .conf{position:fixed;width:9px;height:14px;z-index:60;pointer-events:none;top:-20px;border-radius:2px}
+  @keyframes fall{to{transform:translateY(110vh) rotate(540deg);opacity:.2}}
+  .toast{position:fixed;left:50%;bottom:calc(104px + var(--safe-b));transform:translateX(-50%) translateY(20px);background:#222833;border:1px solid var(--line);color:var(--ink);padding:11px 16px;border-radius:12px;font-size:13px;z-index:50;opacity:0;transition:.3s;max-width:90vw;text-align:center}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  .modal{position:fixed;inset:0;z-index:55;background:rgba(0,0,0,.65);display:none;align-items:center;justify-content:center;padding:24px}
+  .modal.show{display:flex}
+  .mbox{width:100%;max-width:340px;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px}
+  .mbox h3{font-family:var(--disp);margin:0 0 14px;font-size:19px}
+  .mbox input{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:11px;padding:12px;color:var(--ink);font-size:15px}
+  .spin{width:34px;height:34px;border:3px solid var(--line);border-top-color:var(--sign);border-radius:50%;animation:sp 1s linear infinite;margin:40px auto}
+  @keyframes sp{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body class="s-idle">
+<div class="glow"></div>
+<div class="app"><div id="root"><div class="spin"></div></div></div>
+
+<nav class="nav hidden" id="nav">
+  <div class="inner">
+    <button data-tab="park" class="on" onclick="nav('park')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 17a3 3 0 1 1-6 0 3 3 0 0 1 6 0Zm12 0a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z"/><path d="M5 17H3v-6l2-5h9l4 5h2a2 2 0 0 1 2 2v4h-2M9 17h6"/></svg>Парковка</button>
+    <button data-tab="history" onclick="nav('history')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v5h5"/><path d="M3.05 13A9 9 0 1 0 6 5.3L3 8"/><path d="M12 7v5l4 2"/></svg>История</button>
+    <button data-tab="garage" onclick="nav('garage')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10 12 3l9 7"/><path d="M5 10v10h14V10"/><path d="M9 20v-5h6v5"/></svg>Гараж</button>
+    <button data-tab="settings" onclick="nav('settings')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>Настройки</button>
+  </div>
+</nav>
+
+<div class="ovl" id="ovl" onclick="if(event.target===this)toggleEvents(false)"><div class="sheet"><div class="top"><b id="evCount">события: 0</b><button onclick="toggleEvents(false)" style="color:var(--muted);font-size:20px">✕</button></div><div class="body" id="evList"></div></div></div>
+<div class="modal" id="modal"><div class="mbox" id="mbox"></div></div>
+<div class="toast" id="toast"></div>
+<input type="file" id="photoIn" accept="image/*" capture="environment" class="hidden" />
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script type="module">
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js';
+import { getAnalytics, logEvent, setUserId } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-analytics.js';
+import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js';
+import { getFirestore, collection, doc, getDoc, getDocs, setDoc, addDoc, deleteDoc, query, orderBy, limit } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js';
+
+const firebaseConfig = {
+  apiKey: "AIzaSyB1IN3bW7-wY1iKosobwHOh8z6R0eqSQaw",
+  authDomain: "parkshame-ee8ce.web.app",
+  projectId: "parkshame-ee8ce",
+  storageBucket: "parkshame-ee8ce.firebasestorage.app",
+  messagingSenderId: "883042644703",
+  appId: "1:883042644703:web:e39b9a3cf2805ca6adef6a",
+  measurementId: "G-YB2WTTMYKB"
+};
+const fbApp=initializeApp(firebaseConfig);
+let analytics=null; try{analytics=getAnalytics(fbApp)}catch(_){}
+const auth=getAuth(fbApp);
+const db=getFirestore(fbApp);
+
+/* ---------- local (только настройки/выбор машины — это device-уровень) ---------- */
+const store=(()=>{try{const k='__t';localStorage.setItem(k,1);localStorage.removeItem(k);return{get:k=>localStorage.getItem(k),set:(k,v)=>localStorage.setItem(k,v),del:k=>localStorage.removeItem(k)};}catch(e){const m={};return{get:k=>k in m?m[k]:null,set:(k,v)=>{m[k]=String(v)},del:k=>{delete m[k]}};}})();
+let settings=Object.assign({toughness:'hard',rate:null,devmode:false},(()=>{try{return JSON.parse(store.get('ps_settings'))||{}}catch(_){return{}}})());
+const saveSettings=()=>store.set('ps_settings',JSON.stringify(settings));
+
+/* ---------- state ---------- */
+let user=null, cars=[], history=[], activePark=null, activeCarId=null;
+let tab='park', mapInst=null;
+const inStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone===true;
+
+/* ---------- content ---------- */
+const ROASTS={
+  light:["Готово, место сохранила. Ты молодец, честно.","Запомнила, где ты встал. Аккуратно припарковался!","Сохранено. Уверена, ты занял ровно одно место."],
+  medium:["Сохранила. Надеюсь, в этот раз ты попал в разметку.","Запомнила. Соседям, наверное, не сильно мешает.","Готово. Парковка не идеальная, но сойдёт."],
+  hard:["Запомнила. Надеюсь, ты встал не как мудак, занявший два места.","Ну наконец-то. Опять полчаса задом елозил, да?","Готово. Только не говори, что припарковался на газоне, животное.","Сохранила. Колёса хоть в разметке, гений парковки?","Машина на месте. В отличие от твоего, блин, глазомера."],
+};
+const PRAISES={light:["Машинка ждёт тебя. Хорошего пути!","Нашёл! Умница."],medium:["Забирай. Вроде даже без царапин.","Уезжаешь? Ну наконец-то."],hard:["Свободен. Машина цела — уже чудо.","Забирай. И да, ты выжил в этом дворе, красавчик."]};
+const CAR_EMOJI=['🚗','🚙','🏎️','🛻','🚐','🏍️','🚕','🚓'];
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+
+function carIcon(car,w=34){
+  const em=(car&&car.emoji)||'🚗';
+  return `<span style="font-size:${Math.round(w*0.62)}px;line-height:1;vertical-align:middle">${em}</span>`;
+}
+
+/* ---------- analytics ---------- */
+let evLog=[]; const KEY=new Set(['park_saved','car_retrieved','login','add_car','photo_added']);
+function track(name,params={}){
+  const rec={name,params:{...params,toughness:settings.toughness},ts:new Date()};
+  evLog.unshift(rec);
+  if(analytics){try{logEvent(analytics,name,{...rec.params,debug_mode:true})}catch(_){}}
+  const c=$('evCount'); if(c)c.textContent='события: '+evLog.length;
+  const l=$('evList'); if(l)l.innerHTML=evLog.slice(0,50).map(e=>`<div class="ev"><span class="n ${KEY.has(e.name)?'k':''}">${e.name}</span><span class="p">${Object.entries(e.params).map(([k,v])=>k+'='+v).join('  ')}</span><span class="tm">${e.ts.toTimeString().slice(0,8)}</span></div>`).join('');
+}
+
+/* ---------- helpers ---------- */
+const $=id=>document.getElementById(id);
+const esc=s=>String(s||'').replace(/[<>&"]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;'}[c]));
+const vib=p=>{try{navigator.vibrate&&navigator.vibrate(p)}catch(_){}};
+const mins=ts=>Math.max(0,Math.round((Date.now()-ts)/60000));
+const fmtDur=m=>m<60?m+' мин':Math.floor(m/60)+' ч '+(m%60)+' мин';
+const fmtDate=ts=>{const d=new Date(ts);return d.toLocaleDateString('ru-RU',{day:'numeric',month:'short'})+', '+d.toTimeString().slice(0,5)};
+function toast(t){const el=$('toast');el.textContent=t;el.classList.add('show');clearTimeout(window.__t);window.__t=setTimeout(()=>el.classList.remove('show'),2600);}
+const activeCar=()=>cars.find(c=>c.id===activeCarId)||cars[0]||null;
+
+/* ---------- firestore paths ---------- */
+const carsCol=()=>collection(db,'users',user.uid,'cars');
+const parkCol=()=>collection(db,'users',user.uid,'parkings');
+const activeDoc=()=>doc(db,'users',user.uid,'meta','active');
+
+async function loadAll(){
+  const [carsSnap,histSnap,actSnap]=await Promise.all([
+    getDocs(carsCol()),
+    getDocs(query(parkCol(),orderBy('ts','desc'),limit(100))),
+    getDoc(activeDoc())
+  ]);
+  cars=carsSnap.docs.map(d=>({id:d.id,...d.data()}));
+  history=histSnap.docs.map(d=>({id:d.id,...d.data()}));
+  activePark=actSnap.exists()?actSnap.data():null;
+  activeCarId=store.get('ps_activecar')|| (cars[0]&&cars[0].id) || null;
+}
+
+/* ---------- AUTH ---------- */
+window.login=async function(){
+  const p=new GoogleAuthProvider();
+  try{
+    if(inStandalone){ await signInWithRedirect(auth,p); }
+    else { await signInWithPopup(auth,p); }
+  }catch(e){
+    console.warn(e);
+    try{ await signInWithRedirect(auth,p); }catch(_){ toast('Не удалось войти. Проверь, включён ли Google-вход в Firebase.'); }
+  }
+};
+window.logout=async function(){ await signOut(auth); cars=[];history=[];activePark=null; render(); };
+
+getRedirectResult(auth).catch(()=>{});
+onAuthStateChanged(auth, async u=>{
+  user=u;
+  if(!u){ $('nav').classList.add('hidden'); renderLogin(); return; }
+  try{ if(analytics) setUserId(analytics,u.uid); }catch(_){}
+  $('root').innerHTML='<div class="spin"></div>';
+  try{ await loadAll(); }catch(e){ console.error(e); $('root').innerHTML=`<div class="empty"><span class="em">⚠️</span>Не получилось загрузить данные.<br>Скорее всего, не создана база Firestore или не настроены правила. Проверь инструкцию.<br><br><button class="btn" onclick="logout()" style="max-width:180px;margin:0 auto">Выйти</button></div>`; return; }
+  track('login',{provider:'google'});
+  $('nav').classList.remove('hidden');
+  nav('park');
+  checkComeback();
+  handleNfcAction();
+});
+
+/* NFC/быстрые команды из ссылки: ?action=toggle|park|retrieve */
+function handleNfcAction(){
+  let action=null;
+  try{ action=new URLSearchParams(location.search).get('action'); }catch(_){}
+  if(!action) return;
+  // убираем параметр из адреса, чтобы при обычном открытии не сработало повторно
+  try{ history.replaceState({},'',location.pathname); }catch(_){}
+  const car=activeCar();
+  if(!car){ toast('Сначала добавь машину в гараж'); nav('garage'); return; }
+  track('nfc_action',{action});
+  if(action==='park'){ if(!activePark) doPark(); else toast('Машина уже запаркована'); }
+  else if(action==='retrieve'){ if(activePark) doRetrieve(); else toast('Машина и так не запаркована'); }
+  else if(action==='toggle'){ activePark ? doRetrieve() : doPark(); }
+}
+
+/* ---------- RENDER ---------- */
+window.nav=function(t){tab=t;document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));render();track('screen_view',{screen_name:t});};
+function render(){
+  if(mapInst){try{mapInst.remove()}catch(_){}mapInst=null;}
+  if(!user){renderLogin();return;}
+  if(tab==='park') renderPark();
+  else if(tab==='history') renderHistory();
+  else if(tab==='garage') renderGarage();
+  else renderSettings();
+}
+
+function renderLogin(){
+  document.body.className='s-idle';
+  $('root').innerHTML=`<div class="view login">
+    <div class="logo" style="justify-content:center"><span class="mk">P</span></div>
+    <div class="big">ParkShame</div>
+    <p>Запоминает, где ты бросил машину. И осуждает. Войди — история и гараж сохранятся в облаке и будут с тобой на любом устройстве.</p>
+    <button class="gbtn" onclick="login()"><img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt="">Войти через Google</button>
+  </div>`;
+}
+
+function headerHTML(){
+  const c=activeCar();
+  const av=user&&user.photoURL?`<img class="avatar" src="${user.photoURL}" referrerpolicy="no-referrer" onclick="nav('settings')">`:'';
+  const chip=c?`<button class="carchip" onclick="nav('garage')">${carIcon(c,28)}<span class="nm">${esc(c.name)}</span><span class="ca">▾</span></button>`:'';
+  return `<div class="hdr"><div class="logo"><span class="mk">P</span><b>ParkShame</b></div>${chip||av}</div>`;
+}
+
+/* ---------- PARK ---------- */
+function renderPark(){
+  document.body.className=activePark?'s-roast':'s-idle';
+  const car=activeCar();
+  if(!car){
+    $('root').innerHTML=headerHTML()+`<div class="view center" style="padding-top:40px">
+      <div class="kick">Сначала — машина</div>
+      <div class="line">Добавь машину в гараж</div>
+      <p style="color:var(--muted);font-size:14px">Чтобы парковать, нужно хотя бы одно авто.</p>
+      <button class="btn primary" style="max-width:220px" onclick="nav('garage')">В гараж →</button>
+    </div>`;
+    return;
+  }
+  if(!activePark){
+    $('root').innerHTML=headerHTML()+`<div class="view center">
+      <div class="kick">${carIcon(car,22)} ${esc(car.name)} на свободе</div>
+      <div class="line">Куда ты её опять задевал?</div>
+      <button class="bigbtn" id="park">Я припарковался<small>нажми, когда встанешь</small><span class="ring"></span></button>
+      <div class="kick" style="opacity:.7">сохраним место. и осудим.</div>
+    </div>`;
+    $('park').onclick=doPark;
+    return;
+  }
+  const p=activePark, maps=p.lat!=null?`https://www.google.com/maps?q=${p.lat},${p.lng}`:null;
+  $('root').innerHTML=headerHTML()+`<div class="view center">
+    <div class="kick">${carIcon(car,22)} зафиксировано</div>
+    <div class="line">${esc(p.roast)}</div>
+    <div class="map-wrap">${p.lat!=null?'<div id="map"></div>':'<div class="map-empty">Без геолокации — вспоминай сама 🤷</div>'}</div>
+    <div class="meta-row"><span class="timer">⏱ <span id="tmr">стоит ${fmtDur(mins(p.ts))}</span></span>${settings.rate?`<span class="tagchip">≈ €${(mins(p.ts)/60*settings.rate).toFixed(2)}</span>`:''}</div>
+    <button class="btn primary" id="get" style="width:100%;font-size:15px;padding:15px">Забрать машину</button>
+    ${p.photo?`<img class="thumb" src="${p.photo}">`:''}
+    <textarea class="note-in" id="note" rows="2" placeholder="Заметка: этаж P3, рядом с лифтом…">${esc(p.note)}</textarea>
+    <div class="actions"><div class="row2">
+      <button class="btn" id="photoBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>${p.photo?'Заменить фото':'Фото места'}</button>
+      <button class="btn" id="shareBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5 8.6 10.5"/></svg>Поделиться</button>
+    </div>${maps?`<a class="btn" href="${maps}" target="_blank" rel="noopener" id="mapLink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0Z"/><circle cx="12" cy="10" r="3"/></svg>Открыть в картах</a>`:''}</div>
+  </div>`;
+  if(p.lat!=null) drawMap(p.lat,p.lng);
+  $('get').onclick=doRetrieve;
+  $('photoBtn').onclick=()=>$('photoIn').click();
+  $('shareBtn').onclick=share;
+  if($('mapLink'))$('mapLink').onclick=()=>track('map_opened',{});
+  const note=$('note'); note.onblur=async()=>{ if(note.value!==(p.note||'')){p.note=note.value;await setDoc(activeDoc(),p);track('note_added',{len:note.value.length});} };
+  clearInterval(window.__tmr); window.__tmr=setInterval(()=>{const t=$('tmr');if(t)t.textContent='стоит '+fmtDur(mins(p.ts));},15000);
+}
+
+function drawMap(lat,lng){
+  if(typeof L==='undefined')return;
+  setTimeout(()=>{try{
+    mapInst=L.map('map',{zoomControl:false,attributionControl:false}).setView([lat,lng],16);
+    L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',{maxZoom:19}).addTo(mapInst);
+    const icon=L.divIcon({className:'',html:'<div style="width:22px;height:22px;border-radius:50% 50% 50% 0;background:#FFD23F;border:2px solid #1a1500;transform:rotate(-45deg);box-shadow:0 4px 10px rgba(0,0,0,.5)"></div>',iconSize:[22,22],iconAnchor:[11,22]});
+    L.marker([lat,lng],{icon}).addTo(mapInst);
+    setTimeout(()=>mapInst&&mapInst.invalidateSize(),120);
+  }catch(_){}},60);
+}
+
+/* ---------- ACTIONS ---------- */
+function doPark(){
+  const car=activeCar(); if(!car)return nav('garage');
+  track('location_permission_prompt',{});
+  const finish=async(lat,lng,granted)=>{
+    track('location_permission_result',{granted});
+    const roast=pick(ROASTS[settings.toughness]);
+    activePark={carId:car.id,carName:car.name,carColor:car.color||null,carBody:car.body||null,carEmoji:car.emoji||null,ts:Date.now(),lat,lng,roast,note:'',photo:null};
+    try{ await setDoc(activeDoc(),activePark); }catch(e){ toast('Не удалось сохранить в облако'); }
+    vib(40); track('park_saved',{has_location:granted}); track('roast_shown',{roast_id:ROASTS[settings.toughness].indexOf(roast)});
+    render();
+  };
+  if(!navigator.geolocation)return askNoGeo();
+  toast('Запрашиваю геолокацию…');
+  navigator.geolocation.getCurrentPosition(p=>finish(p.coords.latitude,p.coords.longitude,true),()=>askNoGeo(),{timeout:9000,enableHighAccuracy:true});
+
+  function askNoGeo(){
+    $('mbox').innerHTML=`<h3>Без геолокации?</h3>
+      <p style="color:var(--muted);font-size:14px;line-height:1.5;margin:0 0 16px">Не поймала геопозицию — значит на карте места не будет, и где встала, придётся вспоминать самой. Всё равно сохранить?</p>
+      <div style="display:flex;gap:9px"><button class="btn" id="ngcancel" style="flex:1">Отмена</button><button class="btn primary" id="ngsave" style="flex:1">Всё равно</button></div>`;
+    $('modal').classList.add('show');
+    $('ngcancel').onclick=()=>{$('modal').classList.remove('show');track('park_cancelled',{reason:'no_geo'});};
+    $('ngsave').onclick=()=>{$('modal').classList.remove('show');finish(null,null,false);};
+  }
+}
+
+async function doRetrieve(){
+  const p=activePark; if(!p)return;
+  const dur=mins(p.ts);
+  track('car_retrieved',{minutes_parked:dur});
+  const praise=pick(PRAISES[settings.toughness]); track('praise_shown',{praise_id:PRAISES[settings.toughness].indexOf(praise)});
+  const rec={carId:p.carId,carName:p.carName,carColor:p.carColor||null,carBody:p.carBody||null,carEmoji:p.carEmoji||null,ts:p.ts,retrieved:Date.now(),dur,lat:p.lat,lng:p.lng,roast:p.roast,note:p.note,photo:p.photo};
+  try{ const ref=await addDoc(parkCol(),rec); history.unshift({id:ref.id,...rec}); await deleteDoc(activeDoc()); }catch(e){ toast('Ошибка сохранения'); }
+  activePark=null; vib([12,40,12]); confetti();
+  document.body.className='s-praise';
+  $('root').innerHTML=headerHTML()+`<div class="view center">
+    <div class="kick">Воссоединение</div><div class="line">${esc(praise)}</div>
+    <div class="kick" style="opacity:.7">простоял ${fmtDur(dur)}${settings.rate?` · ≈ €${(dur/60*settings.rate).toFixed(2)}`:''}</div>
+    <button class="bigbtn get" id="again">Готово<small>на главную</small><span class="ring"></span></button>
+  </div>`;
+  $('again').onclick=()=>{document.body.className='s-idle';nav('park');};
+}
+
+async function share(){
+  const p=activePark; if(!p||p.lat==null)return toast('Нет координат');
+  const url=`https://www.google.com/maps?q=${p.lat},${p.lng}`, text='Я бросил машину тут 🚗';
+  track('location_shared',{method:navigator.share?'native':'fallback'});
+  if(navigator.share){try{await navigator.share({title:'ParkShame',text,url})}catch(_){}}
+  else{try{await navigator.clipboard.writeText(text+' '+url);toast('Ссылка скопирована')}catch(_){toast(url)}}
+}
+
+$('photoIn').addEventListener('change',e=>{
+  const f=e.target.files&&e.target.files[0]; if(!f||!activePark)return;
+  const img=new Image();
+  img.onload=async()=>{
+    const max=480,sc=Math.min(1,max/Math.max(img.width,img.height));
+    const c=document.createElement('canvas');c.width=img.width*sc;c.height=img.height*sc;
+    c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+    activePark.photo=c.toDataURL('image/jpeg',0.7);
+    try{await setDoc(activeDoc(),activePark);}catch(_){toast('Фото не сохранилось')}
+    track('photo_added',{}); render();
+  };
+  img.src=URL.createObjectURL(f); e.target.value='';
+});
+
+/* ---------- HISTORY ---------- */
+function computeStats(){
+  const n=history.length, total=history.reduce((s,h)=>s+(h.dur||0),0), longest=history.reduce((m,h)=>Math.max(m,h.dur||0),0);
+  const cost=settings.rate?history.reduce((s,h)=>s+(h.dur||0)/60*settings.rate,0):null;
+  const photos=history.filter(h=>h.photo).length;
+  const night=history.filter(h=>{const hr=new Date(h.ts).getHours();return hr>=0&&hr<5;}).length;
+  const dayKeys=[...new Set(history.map(h=>new Date(h.ts).toDateString()))].map(k=>new Date(k).getTime()).sort((a,b)=>a-b);
+  let maxGap=0; for(let i=1;i<dayKeys.length;i++){const g=Math.round((dayKeys[i]-dayKeys[i-1])/86400000)-1; if(g>maxGap)maxGap=g;}
+  const days=new Set(history.map(h=>new Date(h.ts).toDateString())); let streak=0,d=new Date();
+  while(days.has(d.toDateString())){streak++;d.setDate(d.getDate()-1);}
+  const daysSinceLast=n?Math.floor((Date.now()-history[0].ts)/86400000):0;
+  return{n,total,longest,avg:n?Math.round(total/n):0,cost,streak,photos,night,maxGap,daysSinceLast};
+}
+const ACHIEVEMENTS=[
+  {id:'first',em:'🅿️',name:'Дебют',desc:'Первая парковка',test:s=>s.n>=1},
+  {id:'p10',em:'🚗',name:'Бывалый',desc:'10 парковок',test:s=>s.n>=10},
+  {id:'p50',em:'🏆',name:'Профи',desc:'50 парковок',test:s=>s.n>=50},
+  {id:'streak3',em:'🔥',name:'В ритме',desc:'3 дня подряд',test:s=>s.streak>=3},
+  {id:'streak7',em:'⚡',name:'Без пропусков',desc:'7 дней подряд',test:s=>s.streak>=7},
+  {id:'photo',em:'📸',name:'Фотограф',desc:'Снял место парковки',test:s=>s.photos>=1},
+  {id:'night',em:'🌙',name:'Ночной',desc:'Парковка после полуночи',test:s=>s.night>=1},
+  {id:'garage2',em:'🚙',name:'Автопарк',desc:'2+ машины в гараже',test:s=>cars.length>=2},
+  {id:'long',em:'🐢',name:'Надолго',desc:'Стоянка больше 8 часов',test:s=>s.longest>=480},
+  {id:'comeback',em:'👀',name:'Блудный сын',desc:'Вернулся после 3+ дней прогула',test:s=>s.maxGap>=3},
+];
+function renderHistory(){
+  document.body.className='s-idle';
+  const st=computeStats(); track('stats_viewed',{parks:st.n});
+  if(!history.length){$('root').innerHTML=headerHTML()+`<div class="view"><h1 class="h1">История</h1><div class="empty"><span class="em">🅿️</span>Пока ни одной парковки.<br>Припаркуйся — и тут появится статистика.</div></div>`;return;}
+  const stats=`<div class="stats">
+    <div class="stat"><div class="v">${st.n}</div><div class="l">всего парковок</div></div>
+    <div class="stat"><div class="v">${fmtDur(st.avg)}</div><div class="l">средняя</div></div>
+    <div class="stat"><div class="v">${fmtDur(st.longest)}</div><div class="l">самая долгая</div></div>
+    <div class="stat accent"><div class="v">🔥 ${st.streak}</div><div class="l">дней подряд</div></div>
+    ${st.maxGap>0?`<div class="stat"><div class="v">😴 ${st.maxGap}</div><div class="l">макс. прогул, дней</div></div>`:''}
+    ${st.cost!=null?`<div class="stat"><div class="v">€${st.cost.toFixed(2)}</div><div class="l">потрачено (оценка)</div></div>`:''}</div>`;
+  const earned=ACHIEVEMENTS.filter(a=>a.test(st)).length;
+  const ach=`<h2 class="h2">Ачивки <span class="ach-count">${earned}/${ACHIEVEMENTS.length}</span></h2>
+    <div class="achgrid">${ACHIEVEMENTS.map(a=>{const got=a.test(st);return `<div class="ach ${got?'got':''}" title="${a.desc}"><div class="ae">${a.em}</div><div class="an">${a.name}</div><div class="ad">${a.desc}</div></div>`;}).join('')}</div>`;
+  const items=history.map(h=>{const maps=h.lat!=null?`https://www.google.com/maps?q=${h.lat},${h.lng}`:null;
+    return `<div class="hitem">${h.photo?`<img class="ph" src="${h.photo}">`:`<div class="ph noimg">${carIcon({color:h.carColor,body:h.carBody,emoji:h.carEmoji},36)}</div>`}
+    <div class="c"><div class="d">${fmtDate(h.ts)}</div><div class="s">${fmtDur(h.dur||0)}${h.note?' · '+esc(h.note):''}</div><div class="cb">${carIcon({color:h.carColor,body:h.carBody,emoji:h.carEmoji},18)} ${esc(h.carName||'')}</div></div>
+    ${maps?`<a href="${maps}" target="_blank" rel="noopener">карта</a>`:''}</div>`;}).join('');
+  $('root').innerHTML=headerHTML()+`<div class="view"><h1 class="h1">История</h1>${stats}${ach}<h2 class="h2">Парковки</h2>${items}</div>`;
+}
+
+/* ---------- GARAGE ---------- */
+function renderGarage(){
+  document.body.className='s-idle';
+  const list=cars.length?cars.map(c=>`<div class="gcar ${c.id===activeCarId?'on':''}">
+    <span class="em" style="width:46px;height:26px">${carIcon(c,46)}</span>
+    <div class="c"><div class="nm">${esc(c.name)}</div><div class="sub">${history.filter(h=>h.carId===c.id).length} парковок</div></div>
+    <button class="pickbtn ${c.id===activeCarId?'active':''}" data-pick="${c.id}">${c.id===activeCarId?'активна':'выбрать'}</button>
+    <button class="del" data-del="${c.id}">🗑</button>
+  </div>`).join(''):`<div class="empty"><span class="em">🚗</span>Гараж пуст. Добавь первую машину.</div>`;
+  $('root').innerHTML=headerHTML()+`<div class="view"><h1 class="h1">Гараж</h1>${list}<button class="addcar" id="addcar">＋ Добавить машину</button></div>`;
+  $('addcar').onclick=carModal;
+  document.querySelectorAll('[data-pick]').forEach(b=>b.onclick=()=>{activeCarId=b.dataset.pick;store.set('ps_activecar',activeCarId);track('select_car',{});renderGarage();});
+  document.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>delCar(b.dataset.del));
+}
+function carModal(){
+  let emoji=CAR_EMOJI[0];
+  $('mbox').innerHTML=`<h3>Новая машина</h3>
+    <div class="emojipick" id="emo">${CAR_EMOJI.map((e,i)=>`<button data-e="${e}" class="${i===0?'on':''}">${e}</button>`).join('')}</div>
+    <input id="cname" placeholder="Название, напр. Белый Geely" maxlength="40">
+    <div style="display:flex;gap:9px;margin-top:16px">
+      <button class="btn" id="cancel" style="flex:1">Отмена</button>
+      <button class="btn primary" id="save" style="flex:1">Добавить</button>
+    </div>`;
+  $('modal').classList.add('show');
+  $('emo').querySelectorAll('button').forEach(b=>b.onclick=()=>{emoji=b.dataset.e;$('emo').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));});
+  $('cancel').onclick=()=>$('modal').classList.remove('show');
+  $('save').onclick=async()=>{
+    const name=($('cname').value||'').trim()||'Моя машина';
+    $('save').textContent='…';
+    try{
+      const rec={name,emoji,createdAt:Date.now()};
+      const ref=await addDoc(carsCol(),rec); cars.push({id:ref.id,...rec});
+      if(!activeCarId){activeCarId=ref.id;store.set('ps_activecar',activeCarId);}
+      track('add_car',{});
+    }catch(e){toast('Не удалось добавить (проверь Firestore)');}
+    $('modal').classList.remove('show'); renderGarage();
+  };
+}
+async function delCar(id){
+  if(!confirm('Удалить машину? Её парковки останутся в истории.'))return;
+  try{await deleteDoc(doc(db,'users',user.uid,'cars',id));}catch(_){}
+  cars=cars.filter(c=>c.id!==id);
+  if(activeCarId===id){activeCarId=cars[0]?.id||null; activeCarId?store.set('ps_activecar',activeCarId):store.del('ps_activecar');}
+  track('delete_car',{}); renderGarage();
+}
+
+/* ---------- SETTINGS ---------- */
+function renderSettings(){
+  document.body.className='s-idle';const T=settings.toughness;
+  $('root').innerHTML=headerHTML()+`<div class="view"><h1 class="h1">Настройки</h1>
+    <div class="sect"><div class="srow"><div style="display:flex;align-items:center;gap:11px">${user.photoURL?`<img class="avatar" src="${user.photoURL}" referrerpolicy="no-referrer">`:''}<div><div class="t">${esc(user.displayName||'Аккаунт')}</div><div class="sub">${esc(user.email||'')}</div></div></div><button class="btn warn" style="flex:0 0 auto;padding:9px 14px" onclick="logout()">Выйти</button></div></div>
+    <div class="sect">
+      <div class="srow"><div><div class="t">Дерзость фраз</div><div class="sub">насколько едко осуждать</div></div>
+        <div class="seg" id="seg"><button data-v="light" class="${T==='light'?'on':''}">мягко</button><button data-v="medium" class="${T==='medium'?'on':''}">средне</button><button data-v="hard" class="${T==='hard'?'on':''}">жёстко</button></div></div>
+      <div class="srow"><div><div class="t">Цена парковки</div><div class="sub">€/час — посчитаем расходы</div></div><input class="rate-in" id="rate" type="number" min="0" step="0.5" placeholder="—" value="${settings.rate??''}"></div>
+    </div>
+    <div class="sect"><div class="srow"><div><div class="t">Поток событий</div><div class="sub">показать аналитику</div></div><button class="toggle ${settings.devmode?'on':''}" id="dev"><i></i></button></div>
+      <div class="srow" onclick="automationModal()" style="cursor:pointer"><div><div class="t">🔔 Чтобы не забывать</div><div class="sub">авто-открытие через Bluetooth / NFC</div></div><span style="color:var(--muted2);font-size:18px">›</span></div>
+      <div class="srow" onclick="nfcTokenModal()" style="cursor:pointer"><div><div class="t">🏷️ NFC тихий режим</div><div class="sub">токен для парковки без открытия браузера</div></div><span style="color:var(--muted2);font-size:18px">›</span></div></div>
+    <p style="text-align:center;color:var(--muted2);font-size:11px;margin-top:6px">данные в облаке Firestore · события — в твою аналитику</p></div>`;
+  $('seg').querySelectorAll('button').forEach(b=>b.onclick=()=>{settings.toughness=b.dataset.v;saveSettings();track('setting_changed',{key:'toughness',value:b.dataset.v});renderSettings();});
+  $('rate').onchange=e=>{settings.rate=e.target.value?parseFloat(e.target.value):null;saveSettings();track('setting_changed',{key:'rate'});toast('Сохранено');};
+  $('dev').onclick=()=>{settings.devmode=!settings.devmode;saveSettings();renderSettings();if(settings.devmode)toggleEvents(true);};
+}
+
+window.toggleEvents=s=>$('ovl').classList.toggle('show',s!==undefined?s:!$('ovl').classList.contains('show'));
+function checkComeback(){
+  const st=computeStats();
+  if(st.n>=2 && st.daysSinceLast>=3){
+    const lines=[
+      `О, объявилась. Я уж думала, твоё корыто угнали. Где пропадала ${st.daysSinceLast} дня?`,
+      `${st.daysSinceLast} дня тишины. Машина успела соскучиться и обидеться.`,
+      `Ну привет, пропащая. ${st.daysSinceLast} дня без единой парковки — это рекорд позора.`,
+    ];
+    $('mbox').innerHTML=`<h3>С возвращением 👀</h3>
+      <p style="color:var(--muted);font-size:14px;line-height:1.5;margin:0 0 16px">${pick(lines)}</p>
+      <button class="btn primary" id="cbok" style="width:100%">Да-да, паркуюсь</button>`;
+    $('modal').classList.add('show');
+    $('cbok').onclick=()=>$('modal').classList.remove('show');
+    track('comeback',{days_away:st.daysSinceLast});
+  }
+}
+window.automationModal=function(){
+  $('mbox').innerHTML=`<h3>Чтобы не забывать 🔔</h3>
+    <p style="color:var(--muted);font-size:13px;line-height:1.55;margin:0 0 12px">Веб-приложение не может само следить за машиной в фоне. Но телефон может открывать ParkShame автоматически — настрой один раз:</p>
+    <div style="font-size:13px;line-height:1.55;color:var(--ink)">
+      <p style="margin:0 0 10px"><b>iPhone — «Команды»:</b><br>Команды → Автоматизация → создать → «Bluetooth» → выбери магнитолу машины → «Отключается» → действие «Открыть URL» → вставь адрес приложения. Теперь, когда глушишь мотор и выходишь — телефон сам открывает ParkShame.</p>
+      <p style="margin:0 0 10px"><b>Android — «Режимы/Правила»:</b><br>Настройки → Режимы и routines → создать правило: триггер «Отключение Bluetooth авто» → действие «Открыть приложение/ссылку».</p>
+      <p style="margin:0 0 4px"><b>NFC-метка (самое крутое):</b><br>Купи NFC-стикер (копейки), запиши на него ссылку приложения (приложение NFC Tools), приклей у руля. Приложил телефон к метке перед выходом — парковка сохранилась.</p>
+    </div>
+    <button class="btn primary" id="amok" style="width:100%;margin-top:16px">Понятно</button>`;
+  $('modal').classList.add('show');
+  $('amok').onclick=()=>$('modal').classList.remove('show');
+  track('automation_help_opened',{});
+};
+window.nfcTokenModal=function(){
+  const car=activeCar();
+  if(!car){ toast('Сначала добавь машину в гараж'); nav('garage'); return; }
+  $('mbox').innerHTML=`<h3>NFC тихий режим 🏷️</h3>
+    <p style="color:var(--muted);font-size:13px;line-height:1.55;margin:0 0 14px">Метка будет привязана к машине <b>${car.emoji||'🚗'} ${esc(car.name)}</b>. Создай токен — он нужен, чтобы «Команды» могли тихо записывать парковку в твою базу. Не показывай его никому.</p>
+    <button class="btn primary" id="gen" style="width:100%">Создать токен</button>
+    <div id="tokout"></div>`;
+  $('modal').classList.add('show');
+  $('gen').onclick=async()=>{
+    const token='nfc_'+Math.random().toString(36).slice(2,11)+Math.random().toString(36).slice(2,11);
+    $('gen').textContent='…';
+    try{ await setDoc(doc(db,'nfc',token),{uid:user.uid,carId:car.id,carName:car.name,carEmoji:car.emoji||null,createdAt:Date.now()}); }
+    catch(e){ toast('Ошибка (проверь правила Firestore для nfc)'); $('gen').textContent='Создать токен'; return; }
+    track('nfc_token_created',{});
+    $('gen').style.display='none';
+    $('tokout').innerHTML=`<p style="font-size:12px;color:var(--muted);margin:14px 0 6px">Твой токен (скопируй и вставь в «Команды»):</p>
+      <div style="background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:11px;font-family:var(--mono);font-size:12px;word-break:break-all">${token}</div>
+      <button class="btn" id="copytok" style="width:100%;margin-top:10px">Скопировать</button>
+      <button class="btn primary" id="closetok" style="width:100%;margin-top:8px">Готово</button>`;
+    $('copytok').onclick=()=>navigator.clipboard.writeText(token).then(()=>toast('Скопировано')).catch(()=>toast(token));
+    $('closetok').onclick=()=>$('modal').classList.remove('show');
+  };
+};
+function confetti(){const cols=['#FFD23F','#34D399','#3B82F6','#FF5A4D','#fff'];for(let i=0;i<26;i++){const c=document.createElement('div');c.className='conf';c.style.left=Math.random()*100+'vw';c.style.background=cols[i%cols.length];c.style.animation=`fall ${1+Math.random()*1.2}s ${Math.random()*.3}s ease-in forwards`;document.body.appendChild(c);setTimeout(()=>c.remove(),2600);}}
+if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));}
+</script>
+</body>
+</html>

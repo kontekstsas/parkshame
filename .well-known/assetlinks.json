@@ -1,0 +1,8 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "app.web.parkshame_ee8ce.twa",
+        "sha256_cert_fingerprints": ["00:68:7E:01:13:D2:BA:43:E0:B3:CA:D7:0C:46:10:17:F0:C7:9F:0E:62:7A:8B:9A:DC:E5:12:6D:79:3C:02:5D"]
+      }
+    }]
