@@ -1,4 +1,4 @@
-# 🅿️ ParkShame
+<img width="588" height="1280" alt="photo_2026-06-26_10-13-38" src="https://github.com/user-attachments/assets/bec61602-2426-4669-8965-b30e56ab28be" /># 🅿️ ParkShame
 
 > Приложение-помощник парковки, которое запоминает, где ты бросил машину, — и осуждает тебя за это.
 
@@ -42,8 +42,14 @@
 ## 📸 Скриншоты
 
 <!-- Залей сюда скрины: перетащи картинки в этот файл прямо в веб-редакторе GitHub,
-     или положи в папку /screenshots и сошлись так: -->
+     или положи в папку /screenshots и сошлись так: --><img width="588" height="1280" alt="photo_2026-06-26_10-12-29" src="https://github.com/user-attachments/assets/ca7ffe8a-6be9-485e-97a1-3c0194e5c3e9" />
+
 <!-- ![Экран парковки](screenshots/park.png) -->
+
+![Uploading photo_2026-06-26_10-12-29.jpg…]()
+<img width="588" height="1280" alt="photo_2026-06-26_10-13-38" src="https://github.com/user-attachments/assets/9e60c266-ec25-4039-895a-08362b150c06" />
+<img width="588" height="1280" alt="photo_2026-06-26_10-13-26" src="https://github.com/user-attachments/assets/3f60478d-1f23-4db0-8e82-d57ae4a95ce0" />
+
 
 | Парковка | История и ачивки | Карта |
 |---|---|---|
