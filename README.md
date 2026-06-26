@@ -42,7 +42,7 @@
 ## 📸 Скриншоты
 
 <!-- Залей сюда скрины: перетащи картинки в этот файл прямо в веб-редакторе GitHub,
-     или положи в папку /screenshots и сошлись так: --><img width="588" height="1280" alt="photo_2026-06-26_10-12-29" src="https://github.com/user-attachments/assets/ca7ffe8a-6be9-485e-97a1-3c0194e5c3e9" />
+     или положи в папку /screenshots и сошлись так: -->
 
 <!-- ![Экран парковки](screenshots/park.png) -->
 
